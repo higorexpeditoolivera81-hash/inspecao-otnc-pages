@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Inspeção OTNC — Teste GitHub Pages</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #f1f5f9; color: #0f172a; margin: 0; padding: 16px; }
+  .box { max-width: 760px; margin: 0 auto; background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 16px; }
+  h1 { margin: 0 0 6px; font-size: 1.2rem; color: #1e3a8a; }
+  .sub { margin: 0 0 12px; font-size: 0.9rem; color: #475569; }
+  .tabs { display: flex; gap: 8px; margin: 12px 0; flex-wrap: wrap; }
+  button { padding: 8px 12px; border: 1px solid #94a3b8; border-radius: 6px; background: #e2e8f0; font-weight: 700; cursor: pointer; }
+  button.active { background: #1e3a8a; color: #fff; border-color: #1e3a8a; }
+  .panel { border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; background: #f8fafc; }
+  label { display: block; margin-top: 10px; font-size: 0.85rem; font-weight: 700; }
+  input, select { width: 100%; padding: 8px; margin: 4px 0 10px; border: 1px solid #cbd5e1; border-radius: 6px; box-sizing: border-box; }
+  .status { font-size: 0.9rem; color: #15803d; font-weight: 700; margin-top: 10px; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>Inspeção OTNC — Base GitHub Pages</h1>
+  <p class="sub">Pacote mínimo para validar navegação, abas (1–30 / Afastados / Resumo / Banco) e salvamento local.</p>
+  <div class="tabs" id="tabs"></div>
+  <div class="panel" id="panel"></div>
+  <p class="status" id="status">Pronto.</p>
+</div>
+<script>
+const KEY = 'otnc_github_pages_v1';
+const abas = ['OTNC 01–30', 'Afastados', 'Resumo Geral', 'Banco de Dados'];
+let state = { aba: 'OTNC 01–30', unidade: 'OTNC 01', statusUnidade: 'Ativo', mecanico: '', obs: '' };
+try {
+  const saved = localStorage.getItem(KEY);
+  if (saved) state = { ...state, ...JSON.parse(saved) };
+} catch (e) {}
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+function renderTabs() {
+  const el = document.getElementById('tabs');
+  el.innerHTML = '';
+  abas.forEach(nome => {
+    const b = document.createElement('button');
+    b.textContent = nome;
+    b.className = state.aba === nome ? 'active' : '';
+    b.onclick = () => {
+      state.aba = nome;
+      save();
+      render();
+      document.getElementById('status').textContent = 'Aba ativa: ' + nome;
+    };
+    el.appendChild(b);
+  });
+}
+
+function renderPanel() {
+  const el = document.getElementById('panel');
+  const opts = Array.from({ length: 30 }, (_, i) => {
+    const n = String(i + 1).padStart(2, '0');
+    const val = 'OTNC ' + n;
+    return `<option value="${val}" ${state.unidade === val ? 'selected' : ''}>${val}</option>`;
+  }).join('');
+
+  el.innerHTML = `
+    <strong>${state.aba}</strong>
+    <label>Mecanismo (1 a 30)</label>
+    <select id="unidade">${opts}</select>
+    <label>Estado</label>
+    <select id="estado">
+      <option value="Ativo" ${state.statusUnidade === 'Ativo' ? 'selected' : ''}>Ativo</option>
+      <option value="Afastado" ${state.statusUnidade === 'Afastado' ? 'selected' : ''}>Afastado</option>
+    </select>
+    <label>Mecânico</label>
+    <input id="mec" value="${state.mecanico.replace(/"/g, '&quot;')}" placeholder="Nome do mecânico" />
+    <label>Observação / LP / A3</label>
+    <input id="obs" value="${state.obs.replace(/"/g, '&quot;')}" placeholder="Registro rápido" />
+    <button id="btn-salvar">Salvar Teste</button>
+  `;
+
+  document.getElementById('unidade').onchange = e => { state.unidade = e.target.value; save(); };
+  document.getElementById('estado').onchange = e => { state.statusUnidade = e.target.value; save(); };
+  document.getElementById('mec').oninput = e => { state.mecanico = e.target.value; save(); };
+  document.getElementById('obs').oninput = e => { state.obs = e.target.value; save(); };
+  document.getElementById('btn-salvar').onclick = () => {
+    save();
+    document.getElementById('status').textContent = `Salvo: ${state.unidade} (${state.statusUnidade}) — ${state.mecanico || 'sem nome'}`;
+  };
+}
+
+function render() { renderTabs(); renderPanel(); }
+render();
+</script>
+</body>
+</html>
